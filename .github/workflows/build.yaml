@@ -15,28 +15,64 @@ jobs:
       - name: Récupérer le code
         uses: actions/checkout@v4
 
-      - name: Construire l'image
-        run: docker build -t verdict-api:ci .
-
-      - name: Lancer les tests dans l'image
+      - name: Préparer la configuration CI
+        env:
+          VERDICT_API_KEY: ${{ secrets.VERDICT_API_KEY }}
         run: |
-          docker run --rm verdict-api:ci pytest
+          test -n "$VERDICT_API_KEY"
+          cp .env.example .env
+          umask 077
+          printf '%s' "$VERDICT_API_KEY" > verdict_api_key.txt
+
+      - name: Lancer les tests d'intégration via Compose
+        run: |
+          docker compose --profile test up --build \
+            --abort-on-container-exit --exit-code-from tests tests
+
+      - name: Récupérer le rapport des tests
+        if: always()
+        run: |
+          container_id="$(docker compose --profile test ps -a -q tests)"
+          if [ -n "$container_id" ]; then
+            docker cp "$container_id:/app/test_results/report.txt" ./test-report.txt || true
+          fi
+
+      - name: Construire l'image de production
+        if: success()
+        run: docker build --target final -t verdict-api:ci .
 
       - name: Scanner l'image avec Trivy
+        if: success()
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: verdict-api:ci
           severity: HIGH,CRITICAL
-          exit-code: 1
+          format: table
+          output: trivy-report.txt
+          exit-code: "1"
+
+      - name: Publier les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-ci
+          path: |
+            test-report.txt
+            trivy-report.txt
+          if-no-files-found: warn
 
       - name: S'authentifier auprès de GHCR
+        if: success()
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Taguer et publier l'image
+      - name: Publier l'image
+        if: success()
         run: |
-          docker tag verdict-api:ci ghcr.io/${{ github.repository_owner }}/verdict-api:1.0.0
-          docker push ghcr.io/${{ github.repository_owner }}/verdict-api:1.0.0
+          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          image="ghcr.io/${owner}/verdict-api"
+          docker tag verdict-api:ci "${image}:1.0.0"
+          docker push "${image}:1.0.0"
