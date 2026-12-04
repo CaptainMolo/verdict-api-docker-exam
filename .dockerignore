@@ -9,3 +9,4 @@ Dockerfile*
 .ruff_cache
 *.md
 .env
+verdict_api_key.txt

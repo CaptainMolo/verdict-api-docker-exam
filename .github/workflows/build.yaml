@@ -6,6 +6,7 @@ on:
 
 jobs:
   image:
+    environment: prod
     runs-on: ubuntu-latest
     permissions:
       contents: read
