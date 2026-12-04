@@ -24,6 +24,7 @@ jobs:
           cp .env.example .env
           umask 077
           printf '%s' "$VERDICT_API_KEY" > verdict_api_key.txt
+          chmod 0444 verdict_api_key.txt
 
       - name: Lancer les tests d'intégration via Compose
         run: |
