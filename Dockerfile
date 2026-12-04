@@ -25,6 +25,8 @@ FROM python:3.12-slim AS final
 
 # Un utilisateur non privilégié, créé pour l'occasion
 RUN useradd --create-home --uid 1000 appuser
+RUN mkdir -p /home/appuser/.cache/huggingface \
+    && chown -R appuser:appuser /home/appuser/.cache
 
 # curl, nécessaire au HEALTHCHECK
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
@@ -43,9 +45,17 @@ ENV PATH="/app/.venv/bin:$PATH" \
 # On bascule sur l'utilisateur non privilégié
 USER appuser
 
+# Documentation de l'API, accessible depuis le navigateur
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=3s --start-period=180s --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
 
 ENTRYPOINT ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+# ---- Étage 3 : image de test ----
+FROM build AS test
+COPY tests/ ./tests/
+RUN uv sync --frozen --group dev
+ENV PATH="/app/.venv/bin:$PATH"
+ENTRYPOINT ["pytest"]
