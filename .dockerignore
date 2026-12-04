@@ -7,6 +7,5 @@ __pycache__
 Dockerfile*
 .pytest_cache
 .ruff_cache
-data/
 *.md
 .env
