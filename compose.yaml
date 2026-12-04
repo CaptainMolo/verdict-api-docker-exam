@@ -1,0 +1,67 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: final
+    ports:
+      - "${API_PORT}:8000"
+    environment:
+      QDRANT_URL: ${QDRANT_URL}
+      VERDICT_EMBED_MODEL: ${VERDICT_EMBED_MODEL}
+      VERDICT_DATA: ${VERDICT_DATA}
+      VERDICT_NEIGHBORS: ${VERDICT_NEIGHBORS}
+      HF_HOME: ${HF_HOME}
+    secrets:
+      - verdict_api_key
+    volumes:
+      - hf-home:/home/appuser/.cache/huggingface
+    depends_on:
+      qdrant:
+        condition: service_healthy
+
+  qdrant:
+    image: qdrant/qdrant:v1.18.2
+    volumes:
+      - qdrant-storage:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    command: ["-v", "--maxfail=1", "--disable-warnings"]
+    environment:
+      QDRANT_URL: ${QDRANT_URL}
+      VERDICT_EMBED_MODEL: ${VERDICT_EMBED_MODEL}
+      VERDICT_DATA: ${VERDICT_DATA}
+      VERDICT_NEIGHBORS: ${VERDICT_NEIGHBORS}
+      HF_HOME: ${HF_HOME}
+      API_URL: http://api:8000
+      REPORT_FILE: /app/test_results/report.txt
+    secrets:
+      - verdict_api_key
+    volumes:
+      - test-results:/app/test_results
+    depends_on:
+      api:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    profiles:
+      - test
+
+secrets:
+  verdict_api_key:
+    file: ./verdict_api_key.txt
+
+volumes:
+  qdrant-storage:
+  hf-home:
+  test-results:
