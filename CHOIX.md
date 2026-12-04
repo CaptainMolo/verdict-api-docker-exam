@@ -24,11 +24,17 @@ Ainsi :
 - Les mises à jour Debian sont appliquées dans l'image finale avec `apt-get upgrade`.
 - Le rapport actuel contient principalement des CVE Debian sans version fixe publiée. Trivy est configuré avec `ignore-unfixed` afin que la CI bloque seulement les vulnérabilités qui disposent d'un correctif disponible.
 
+Afin de corriger les problèmes de permissions GHCR, les commandes suivantes ont été ajoutées :
+```
+ARG GITHUB_REPOSITORY
+LABEL org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY}"
+```
 ## Le fichier build.yaml
 Je suis parti du template fourni dans le cours.
 - Environnement : 
 J'ai précisé l'environnement concerné car j'ai été amené à créer le secret Github "verdict_api_key" dans l'environnement "prod".
 
-- Build image de production : j'ai ciblé l'image "final" pour la production.
+- Build image de production : j'ai ciblé l'image "final" pour la production avec la transmission du GITHUB_REPOSITORY afin de corriger un problème de permission.
 
 - Trivy : j'ai dû ajouter ignore-unfixed: "true" afin d'ignorer les CVE sans correctif connu.
+- Publication GHCR : l'image reçoit le label OCI `org.opencontainers.image.source` afin d'être reliée au dépôt GitHub.

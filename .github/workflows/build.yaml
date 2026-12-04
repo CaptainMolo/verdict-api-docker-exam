@@ -47,7 +47,10 @@ jobs:
 
       - name: Construire l'image de production
         if: success()
-        run: docker build --target final -t verdict-api:ci .
+        run: |
+          docker build --target final \
+            --build-arg GITHUB_REPOSITORY="${GITHUB_REPOSITORY}" \
+            -t verdict-api:ci .
 
       - name: Scanner l'image avec Trivy
         if: success()
