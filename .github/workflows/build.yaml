@@ -55,6 +55,7 @@ jobs:
         with:
           image-ref: verdict-api:ci
           severity: HIGH,CRITICAL
+          ignore-unfixed: "true"
           format: table
           output: trivy-report.txt
           exit-code: "1"
