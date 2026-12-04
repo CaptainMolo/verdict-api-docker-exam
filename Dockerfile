@@ -23,6 +23,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # ---- Étage 2 : image finale ----
 FROM python:3.12-slim AS final
 
+ARG GITHUB_REPOSITORY
+LABEL org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY}"
+
 # Un utilisateur non privilégié, créé pour l'occasion
 RUN useradd --create-home --uid 1000 appuser
 RUN mkdir -p /home/appuser/.cache/huggingface \
