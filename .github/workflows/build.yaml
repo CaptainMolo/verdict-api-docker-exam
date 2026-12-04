@@ -38,6 +38,12 @@ jobs:
             docker cp "$container_id:/app/test_results/report.txt" ./test-report.txt || true
           fi
 
+      - name: Logs des conteneurs en cas d'échec
+        if: failure()
+        run: |
+          docker compose --profile test ps -a
+          docker compose --profile test logs --no-color api qdrant tests
+
       - name: Construire l'image de production
         if: success()
         run: docker build --target final -t verdict-api:ci .
